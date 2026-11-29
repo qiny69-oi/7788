@@ -17,10 +17,10 @@ rewrites:
       headers:
         Content-Type: application/json
       body: '{}'
-- match: ^https?:\/\/api\.weibo\.cn\/2\/statuses\/unread_hot_timeline$
+- match: ^https?:\/\/api\.weibo\.cn\/2\/statuses\/.*timeline
   actions:
   - response_body:
-      jq: del(.ad, .advertises, .trends) | if .statuses then .statuses |= map(select(((.promotion.type == "ad") or (.mblogtypename | IN("广告", "廣告", "热推", "熱推"))) | not)) end
+      jq: del(.ad, .advertises, .trends) | if .statuses then .statuses |= map(select(.mblogtypename != "广告")) | .statuses |= map(select(.mblogtypename != "廣告")) | .statuses |= map(select(.mblogtypename != "热推")) | .statuses |= map(select(.mblogtypename != "熱推")) | .statuses |= map(select(.promotion.type != "ad")) end
 - match: ^https?:\/\/weibointl\.api\.weibo\.cn\/portal\.php\?a=get_coopen_ads&
   actions:
   - response_body:
@@ -37,6 +37,13 @@ rewrites:
   actions:
   - response_body:
       jq: if .data.cards then .data.cards[].items |= map(select(.type != "personal_vip")) | .data.cards |= map(select((.items | length) > 0)) end
+scriptings:
+- http_response:
+    name: 微博搜索去广告
+    match: ^https?:\/\/api\.weibo\.cn\/2\/searchall\?
+    script_url: https://raw.githubusercontent.com/qiny69-oi/7788/refs/heads/main/weibo.js
+    body_required: true
+    max_size: 4194304
 mitm:
   hostnames:
     includes:
